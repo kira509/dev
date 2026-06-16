@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akiba — Savings Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+ 
+  :root {
+    --ink: #0D1117;
+    --ink-muted: #4A5568;
+    --surface: #F7F9FC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --mpesa: #00A651;
+    --mshwari: #007AC2;
+    --cashia: #F97316;
+    --accent: #6C63FF;
+    --success: #10B981;
+    --danger: #EF4444;
+    --warn: #F59E0B;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+  }
+ 
+  * { margin:0; padding:0; box-sizing:border-box; }
+ 
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 100vh;
+    padding-bottom: 100px;
+  }
+ 
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 20px 20px 28px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-top { display:flex; justify-content:space-between; align-items:center; }
+  .logo { font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .logo span { color: var(--mpesa); }
+  .header-sub { font-size:12px; color:#8A9BB0; margin-top:2px; }
+  .date-badge {
+    font-family:'DM Mono',monospace; font-size:11px;
+    background:#1E2730; color:#8A9BB0; padding:6px 10px; border-radius:8px;
+  }
+ 
+  /* ── TOTALS BAR ── */
+  .totals-bar {
+    display:grid; grid-template-columns:1fr 1fr 1fr;
+    gap:0; margin-top:16px;
+    background:#1A2130; border-radius:var(--radius-sm);
+    overflow:hidden;
+  }
+  .total-cell {
+    padding:12px 14px; border-right:1px solid #2A3545;
+  }
+  .total-cell:last-child { border-right:none; }
+  .total-label { font-size:10px; color:#8A9BB0; text-transform:uppercase; letter-spacing:.5px; }
+  .total-val { font-family:'DM Mono',monospace; font-size:16px; font-weight:500; color:#fff; margin-top:4px; }
+  .total-val.green { color:var(--mpesa); }
+  .total-val.blue { color: #60A5FA; }
+ 
+  /* ── MAIN CONTENT ── */
+  .container { max-width:520px; margin:0 auto; padding:20px 16px; }
+ 
+  /* ── SECTION TITLES ── */
+  .section-title {
+    font-size:11px; font-weight:600; letter-spacing:1px;
+    text-transform:uppercase; color:var(--ink-muted);
+    margin:24px 0 10px;
+  }
+ 
+  /* ── GOAL CARD ── */
+  .goal-card {
+    background:var(--card); border-radius:var(--radius); padding:20px;
+    box-shadow:var(--shadow); border:1px solid var(--border);
+    margin-bottom:12px; cursor:pointer; transition:box-shadow .2s;
+    position:relative; overflow:hidden;
+  }
+  .goal-card:hover { box-shadow:var(--shadow-lg); }
+  .goal-card .provider-stripe {
+    position:absolute; top:0; left:0; right:0; height:3px;
+  }
+  .provider-stripe.mshwari { background:var(--mshwari); }
+  .provider-stripe.cashia { background:var(--cashia); }
+ 
+  .goal-header { display:flex; justify-content:space-between; align-items:flex-start; }
+  .goal-name { font-weight:600; font-size:15px; }
+  .goal-provider-badge {
+    font-size:10px; font-weight:600; padding:3px 8px; border-radius:20px;
+    text-transform:uppercase; letter-spacing:.5px;
+  }
+  .badge-mshwari { background:#EBF5FF; color:var(--mshwari); }
+  .badge-cashia { background:#FFF3E8; color:var(--cashia); }
+ 
+  .goal-amounts { margin-top:12px; display:flex; justify-content:space-between; align-items:flex-end; }
+  .goal-saved { font-family:'DM Mono',monospace; font-size:22px; font-weight:500; color:var(--ink); }
+  .goal-target { font-family:'DM Mono',monospace; font-size:13px; color:var(--ink-muted); }
+ 
+  .progress-track {
+    margin-top:12px; height:8px; background:var(--border);
+    border-radius:4px; overflow:hidden;
+  }
+  .progress-fill {
+    height:100%; border-radius:4px; transition:width .6s cubic-bezier(.4,0,.2,1);
+  }
+  .fill-mshwari { background: linear-gradient(90deg, var(--mshwari), #00C2FF); }
+  .fill-cashia { background: linear-gradient(90deg, var(--cashia), #FACC15); }
+ 
+  .goal-footer { margin-top:10px; display:flex; justify-content:space-between; font-size:12px; color:var(--ink-muted); }
+  .goal-pct { font-weight:600; }
+ 
+  /* ── QUICK ADD CARD ── */
+  .quick-add-card {
+    background:var(--card); border-radius:var(--radius); padding:20px;
+    box-shadow:var(--shadow); border:1px solid var(--border); margin-bottom:12px;
+  }
+  .quick-add-card h3 { font-size:14px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:6px; }
+ 
+  .form-row { display:flex; gap:10px; margin-bottom:10px; }
+  .form-group { flex:1; display:flex; flex-direction:column; gap:5px; }
+  .form-group label { font-size:11px; font-weight:600; color:var(--ink-muted); text-transform:uppercase; letter-spacing:.4px; }
+  .form-group input, .form-group select {
+    padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--radius-sm);
+    font-family:'Space Grotesk',sans-serif; font-size:14px; color:var(--ink);
+    background:#fff; outline:none; transition:border-color .2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color:var(--accent); }
+ 
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:11px 20px; border-radius:var(--radius-sm); font-family:'Space Grotesk',sans-serif;
+    font-weight:600; font-size:14px; cursor:pointer; border:none; transition:all .2s;
+  }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover { background:#5851DB; transform:translateY(-1px); }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-full { width:100%; }
+  .btn-sm { padding:7px 14px; font-size:12px; }
+  .btn-outline {
+    background:transparent; color:var(--ink-muted);
+    border:1.5px solid var(--border);
+  }
+  .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+ 
+  /* ── SMS DETECTOR ── */
+  .sms-detector {
+    background: linear-gradient(135deg, #0D1117 0%, #1A2130 100%);
+    border-radius:var(--radius); padding:20px;
+    box-shadow:var(--shadow-lg); margin-bottom:12px; border:1px solid #2A3545;
+  }
+  .sms-detector h3 { color:#fff; font-size:14px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+  .sms-detector p { color:#8A9BB0; font-size:12px; margin-bottom:14px; line-height:1.5; }
+  .sms-paste-area {
+    width:100%; background:#0D1117; border:1.5px solid #2A3545;
+    border-radius:var(--radius-sm); padding:12px;
+    font-family:'DM Mono',monospace; font-size:12px; color:#E2E8F0;
+    resize:vertical; min-height:80px; outline:none;
+    transition:border-color .2s;
+  }
+  .sms-paste-area:focus { border-color:var(--mpesa); }
+  .sms-parse-btn {
+    margin-top:10px; background:var(--mpesa); color:#fff;
+  }
+  .sms-parse-btn:hover { background:#009444; }
+ 
+  .sms-result {
+    margin-top:12px; background:#112218; border:1px solid #1E4A2F;
+    border-radius:var(--radius-sm); padding:12px; display:none;
+  }
+  .sms-result.visible { display:block; }
+  .sms-result-row { display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; }
+  .sms-result-row:last-child { margin-bottom:0; }
+  .sms-result-key { color:#8A9BB0; }
+  .sms-result-val { color:var(--mpesa); font-family:'DM Mono',monospace; font-weight:500; }
+ 
+  /* ── TRANSACTIONS ── */
+  .tx-list { display:flex; flex-direction:column; gap:8px; }
+  .tx-item {
+    background:var(--card); border-radius:var(--radius-sm); padding:14px 16px;
+    display:flex; align-items:center; gap:12px;
+    box-shadow:var(--shadow); border:1px solid var(--border);
+  }
+  .tx-icon {
+    width:36px; height:36px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;
+  }
+  .tx-icon.deposit { background:#E8FAF1; }
+  .tx-icon.withdraw { background:#FEE2E2; }
+  .tx-body { flex:1; min-width:0; }
+  .tx-desc { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tx-meta { font-size:11px; color:var(--ink-muted); margin-top:2px; }
+  .tx-amount { font-family:'DM Mono',monospace; font-size:14px; font-weight:500; white-space:nowrap; }
+  .tx-amount.plus { color:var(--success); }
+  .tx-amount.minus { color:var(--danger); }
+ 
+  /* ── ADD GOAL MODAL ── */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:200;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal {
+    background:#fff; border-radius:var(--radius); padding:24px; width:100%; max-width:400px;
+    box-shadow:var(--shadow-lg);
+  }
+  .modal h2 { font-size:18px; font-weight:700; margin-bottom:18px; }
+  .modal-footer { display:flex; gap:10px; margin-top:18px; }
+ 
+  /* ── FAB ── */
+  .fab {
+    position:fixed; bottom:24px; right:20px; z-index:150;
+    width:56px; height:56px; border-radius:50%;
+    background:var(--accent); color:#fff;
+    border:none; font-size:26px; cursor:pointer;
+    box-shadow:0 4px 20px rgba(108,99,255,.45);
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .2s, box-shadow .2s;
+  }
+  .fab:hover { transform:scale(1.08); box-shadow:0 6px 28px rgba(108,99,255,.55); }
+ 
+  /* ── CHARTS ── */
+  .chart-card {
+    background:var(--card); border-radius:var(--radius); padding:20px;
+    box-shadow:var(--shadow); border:1px solid var(--border); margin-bottom:12px;
+  }
+  .chart-title { font-size:13px; font-weight:600; margin-bottom:14px; color:var(--ink); }
+  .mini-chart { display:flex; align-items:flex-end; gap:6px; height:60px; }
+  .bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .bar { width:100%; border-radius:4px 4px 0 0; transition:height .4s; min-height:4px; }
+  .bar-label { font-size:9px; color:var(--ink-muted); font-family:'DM Mono',monospace; }
+ 
+  /* ── TIPS ── */
+  .tip-card {
+    background:linear-gradient(135deg,#6C63FF,#818CF8);
+    border-radius:var(--radius); padding:18px 20px; color:#fff;
+    margin-bottom:12px;
+  }
+  .tip-card .tip-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; opacity:.7; margin-bottom:6px; }
+  .tip-card p { font-size:13px; line-height:1.55; opacity:.95; }
+ 
+  /* ── EMPTY STATE ── */
+  .empty-state { text-align:center; padding:40px 20px; color:var(--ink-muted); }
+  .empty-state .emoji { font-size:40px; margin-bottom:12px; }
+  .empty-state p { font-size:14px; }
+ 
+  /* ── TOAST ── */
+  .toast {
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; padding:12px 20px; border-radius:30px;
+    font-size:13px; font-weight:500; opacity:0; transition:all .3s; z-index:300;
+    pointer-events:none; white-space:nowrap;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+ 
+  /* ── TABS ── */
+  .tabs { display:flex; gap:4px; background:var(--border); border-radius:var(--radius-sm); padding:4px; margin-bottom:20px; }
+  .tab {
+    flex:1; padding:8px 0; text-align:center; border-radius:7px;
+    font-size:12px; font-weight:600; cursor:pointer; transition:all .2s; color:var(--ink-muted);
+  }
+  .tab.active { background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.1); }
+ 
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+ 
+  @media (max-width:360px) {
+    .total-val { font-size:13px; }
+    .goal-saved { font-size:18px; }
+  }
+</style>
+</head>
+<body>
+ 
+<!-- HEADER -->
+<header>
+  <div class="header-top">
+    <div>
+      <div class="logo">Akiba<span>.</span></div>
+      <div class="header-sub">Your savings, tracked.</div>
+    </div>
+    <div class="date-badge" id="dateDisplay"></div>
+  </div>
+  <div class="totals-bar">
+    <div class="total-cell">
+      <div class="total-label">Total Saved</div>
+      <div class="total-val green" id="totalSaved">KES 0</div>
+    </div>
+    <div class="total-cell">
+      <div class="total-label">Target</div>
+      <div class="total-val" id="totalTarget">KES 0</div>
+    </div>
+    <div class="total-cell">
+      <div class="total-label">Progress</div>
+      <div class="total-val blue" id="totalProgress">0%</div>
+    </div>
+  </div>
+</header>
+ 
+<div class="container">
+ 
+  <!-- TABS -->
+  <div class="tabs" style="margin-top:20px;">
+    <div class="tab active" onclick="switchTab('overview')">Overview</div>
+    <div class="tab" onclick="switchTab('add-money')">Add Money</div>
+    <div class="tab" onclick="switchTab('history')">History</div>
+  </div>
+ 
+  <!-- ══ TAB: OVERVIEW ══ -->
+  <div class="tab-panel active" id="tab-overview">
+ 
+    <!-- Tip -->
+    <div class="tip-card">
+      <div class="tip-label">💡 Savings tip</div>
+      <p id="tipText">Loading tip…</p>
+    </div>
+ 
+    <!-- Goals -->
+    <div class="section-title">My Savings Goals</div>
+    <div id="goalsList">
+      <div class="empty-state">
+        <div class="emoji">🏦</div>
+        <p>No goals yet. Tap <strong>+</strong> to create your first savings goal.</p>
+      </div>
+    </div>
+ 
+    <!-- Monthly chart -->
+    <div class="section-title">Monthly Deposits</div>
+    <div class="chart-card">
+      <div class="chart-title">Last 6 months</div>
+      <div class="mini-chart" id="monthlyChart"></div>
+    </div>
+ 
+  </div>
+ 
+  <!-- ══ TAB: ADD MONEY ══ -->
+  <div class="tab-panel" id="tab-add-money">
+ 
+    <!-- SMS / TrueCaller Detector -->
+    <div class="sms-detector">
+      <h3>📱 Paste SMS / TrueCaller Notification</h3>
+      <p>Copy an M-Shwari or Cashia SMS and paste it below. Akiba will extract the amount automatically.</p>
+      <textarea class="sms-paste-area" id="smsInput" placeholder="e.g. FCA97Z8K Confirmed. KES2,500.00 deposited to M-Shwari Lock Savings on 16/6/26..."></textarea>
+      <button class="btn btn-full sms-parse-btn" onclick="parseSMS()">⚡ Detect &amp; Fill Amount</button>
+      <div class="sms-result" id="smsResult">
+        <div class="sms-result-row"><span class="sms-result-key">Provider</span><span class="sms-result-val" id="parsedProvider">—</span></div>
+        <div class="sms-result-row"><span class="sms-result-key">Amount</span><span class="sms-result-val" id="parsedAmount">—</span></div>
+        <div class="sms-result-row"><span class="sms-result-key">Ref</span><span class="sms-result-val" id="parsedRef">—</span></div>
+        <div class="sms-result-row"><span class="sms-result-key">Date</span><span class="sms-result-val" id="parsedDate">—</span></div>
+      </div>
+    </div>
+ 
+    <!-- Manual Deposit Form -->
+    <div class="quick-add-card">
+      <h3>💰 Record a Deposit</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount (KES)</label>
+          <input type="number" id="depositAmount" placeholder="e.g. 2500" min="1">
+        </div>
+        <div class="form-group">
+          <label>Provider</label>
+          <select id="depositProvider">
+            <option value="mshwari">M-Shwari</option>
+            <option value="cashia">Cashia</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Goal</label>
+          <select id="depositGoal"><option value="">— Choose goal —</option></select>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="depositType">
+            <option value="deposit">Deposit ↑</option>
+            <option value="withdraw">Withdraw ↓</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Note (optional)</label>
+        <input type="text" id="depositNote" placeholder="e.g. Monthly salary savings">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addDeposit()">Save Deposit</button>
+    </div>
+ 
+  </div>
+ 
+  <!-- ══ TAB: HISTORY ══ -->
+  <div class="tab-panel" id="tab-history">
+    <div class="section-title">All Transactions</div>
+    <div id="txList" class="tx-list">
+      <div class="empty-state">
+        <div class="emoji">📋</div>
+        <p>No transactions yet.</p>
+      </div>
+    </div>
+  </div>
+ 
+</div>
+ 
+<!-- FAB -->
+<button class="fab" onclick="openModal()" title="Add savings goal">+</button>
+ 
+<!-- ADD GOAL MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
+  <div class="modal">
+    <h2>🎯 New Savings Goal</h2>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Goal Name</label>
+      <input type="text" id="goalName" placeholder="e.g. Emergency Fund, New Phone…">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target Amount (KES)</label>
+        <input type="number" id="goalTarget" placeholder="e.g. 50000" min="1">
+      </div>
+      <div class="form-group">
+        <label>Provider</label>
+        <select id="goalProvider">
+          <option value="mshwari">M-Shwari</option>
+          <option value="cashia">Cashia</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>Target Date (optional)</label>
+      <input type="date" id="goalDate">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="addGoal()">Create Goal</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+ 
+<script>
+// ── STATE ──
+let state = {
+  goals: [],
+  transactions: [],
+};
+ 
+// Load from localStorage
+function loadState() {
+  try {
+    const saved = localStorage.getItem('akiba_state');
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+}
+function saveState() {
+  localStorage.setItem('akiba_state', JSON.stringify(state));
+}
+ 
+// ── TIPS ──
+const tips = [
+  "Save before you spend — transfer to M-Shwari the moment your salary arrives.",
+  "M-Shwari Lock Savings earns interest up to 6.5% p.a. Use it for goals 30+ days away.",
+  "Cashia lets you set automatic round-ups. Every KES saved adds up.",
+  "Try the 50/30/20 rule: 20% of income straight to savings goals.",
+  "Review your goals every month and increase your target by 10% as income grows.",
+  "Lock savings in M-Shwari prevents impulse spending — great for emergency funds.",
+  "Small consistent deposits beat occasional large ones for building a savings habit.",
+];
+function rotateTip() {
+  const el = document.getElementById('tipText');
+  if (el) el.textContent = tips[Math.floor(Math.random() * tips.length)];
+}
+ 
+// ── DATE ──
+function updateDate() {
+  const el = document.getElementById('dateDisplay');
+  if (el) el.textContent = new Date().toLocaleDateString('en-KE', {day:'2-digit',month:'short',year:'numeric'});
+}
+ 
+// ── TABS ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const panels = ['overview','add-money','history'];
+    t.classList.toggle('active', panels[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-' + name);
+  });
+}
+ 
+// ── GOALS ──
+function addGoal() {
+  const name = document.getElementById('goalName').value.trim();
+  const target = parseFloat(document.getElementById('goalTarget').value);
+  const provider = document.getElementById('goalProvider').value;
+  const date = document.getElementById('goalDate').value;
+ 
+  if (!name) return toast('Enter a goal name');
+  if (!target || target <= 0) return toast('Enter a valid target amount');
+ 
+  const goal = { id: Date.now(), name, target, provider, date, saved: 0 };
+  state.goals.push(goal);
+  saveState();
+  renderGoals();
+  populateGoalSelect();
+  closeModal();
+  toast('🎯 Goal created!');
+  // Clear form
+  ['goalName','goalTarget','goalDate'].forEach(id => document.getElementById(id).value = '');
+}
+ 
+function renderGoals() {
+  const container = document.getElementById('goalsList');
+  if (!state.goals.length) {
+    container.innerHTML = `<div class="empty-state"><div class="emoji">🏦</div><p>No goals yet. Tap <strong>+</strong> to create your first savings goal.</p></div>`;
+    updateTotals();
+    return;
+  }
+  container.innerHTML = state.goals.map(g => {
+    const pct = Math.min(100, Math.round((g.saved / g.target) * 100)) || 0;
+    const daysLeft = g.date ? Math.ceil((new Date(g.date) - new Date()) / 86400000) : null;
+    const providerLabel = g.provider === 'mshwari' ? 'M-Shwari' : 'Cashia';
+    return `
+    <div class="goal-card" onclick="quickDeposit(${g.id})">
+      <div class="provider-stripe ${g.provider}"></div>
+      <div class="goal-header">
+        <div class="goal-name">${g.name}</div>
+        <span class="goal-provider-badge badge-${g.provider}">${providerLabel}</span>
+      </div>
+      <div class="goal-amounts">
+        <div>
+          <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">Saved</div>
+          <div class="goal-saved">KES ${fmt(g.saved)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:var(--ink-muted);margin-bottom:2px;">Target</div>
+          <div class="goal-target">KES ${fmt(g.target)}</div>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill fill-${g.provider}" style="width:${pct}%"></div>
+      </div>
+      <div class="goal-footer">
+        <span class="goal-pct">${pct}% saved</span>
+        <span>${daysLeft !== null ? (daysLeft > 0 ? daysLeft + ' days left' : 'Due today!') : 'No deadline'}</span>
+      </div>
+    </div>`;
+  }).join('');
+  updateTotals();
+  renderMonthlyChart();
+}
+ 
+function quickDeposit(goalId) {
+  document.getElementById('depositGoal').value = goalId;
+  switchTab('add-money');
+  toast('Goal selected — enter amount');
+}
+ 
+function updateTotals() {
+  const totalSaved = state.goals.reduce((a,g) => a + (g.saved||0), 0);
+  const totalTarget = state.goals.reduce((a,g) => a + g.target, 0);
+  const pct = totalTarget > 0 ? Math.round((totalSaved/totalTarget)*100) : 0;
+  document.getElementById('totalSaved').textContent = 'KES ' + fmt(totalSaved);
+  document.getElementById('totalTarget').textContent = 'KES ' + fmt(totalTarget);
+  document.getElementById('totalProgress').textContent = pct + '%';
+}
+ 
+function populateGoalSelect() {
+  const sel = document.getElementById('depositGoal');
+  sel.innerHTML = '<option value="">— Choose goal —</option>' +
+    state.goals.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+}
+ 
+// ── DEPOSITS ──
+function addDeposit() {
+  const amount = parseFloat(document.getElementById('depositAmount').value);
+  const provider = document.getElementById('depositProvider').value;
+  const goalId = parseInt(document.getElementById('depositGoal').value);
+  const type = document.getElementById('depositType').value;
+  const note = document.getElementById('depositNote').value.trim();
+ 
+  if (!amount || amount <= 0) return toast('Enter a valid amount');
+  if (!goalId) return toast('Choose a savings goal');
+ 
+  const goal = state.goals.find(g => g.id === goalId);
+  if (!goal) return toast('Goal not found');
+ 
+  if (type === 'deposit') goal.saved = (goal.saved || 0) + amount;
+  else goal.saved = Math.max(0, (goal.saved || 0) - amount);
+ 
+  const tx = {
+    id: Date.now(), amount, type, provider, goalId,
+    goalName: goal.name,
+    note: note || (type === 'deposit' ? 'Deposit' : 'Withdrawal'),
+    date: new Date().toISOString(),
+  };
+  state.transactions.unshift(tx);
+  saveState();
+  renderGoals();
+  renderTransactions();
+ 
+  // Clear form
+  document.getElementById('depositAmount').value = '';
+  document.getElementById('depositNote').value = '';
+  document.getElementById('smsInput').value = '';
+  document.getElementById('smsResult').classList.remove('visible');
+ 
+  const emoji = type === 'deposit' ? '✅' : '📤';
+  toast(`${emoji} KES ${fmt(amount)} ${type === 'deposit' ? 'saved' : 'withdrawn'} — ${goal.name}`);
+  if (goal.saved >= goal.target && type === 'deposit') {
+    setTimeout(() => toast('🎉 Goal achieved! Congratulations!'), 1500);
+  }
+}
+ 
+// ── SMS PARSER ──
+function parseSMS() {
+  const text = document.getElementById('smsInput').value.trim();
+  if (!text) return toast('Paste an SMS first');
+ 
+  let amount = null, provider = null, ref = null, date = null;
+ 
+  // Extract amount — handles KES2,500.00 or KES 2500 or Ksh2,000
+  const amountMatch = text.match(/(?:KES|Ksh)\.?\s?([0-9,]+(?:\.\d{1,2})?)/i);
+  if (amountMatch) amount = parseFloat(amountMatch[1].replace(/,/g,''));
+ 
+  // Detect provider
+  if (/m-shwari|mshwari|lock savings|cba|ncba/i.test(text)) provider = 'mshwari';
+  else if (/cashia/i.test(text)) provider = 'cashia';
+  else if (/mpesa|m-pesa/i.test(text)) provider = 'mshwari'; // fallback to mshwari for generic mpesa
+ 
+  // Extract ref code (e.g. FCA97Z8K)
+  const refMatch = text.match(/\b([A-Z0-9]{10})\b/);
+  if (refMatch) ref = refMatch[1];
+ 
+  // Extract date
+  const dateMatch = text.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if (dateMatch) date = dateMatch[0];
+ 
+  const resultEl = document.getElementById('smsResult');
+ 
+  if (!amount) {
+    toast('❌ Could not detect an amount. Check the SMS format.');
+    return;
+  }
+ 
+  document.getElementById('parsedProvider').textContent = provider === 'mshwari' ? 'M-Shwari' : provider === 'cashia' ? 'Cashia' : 'Unknown';
+  document.getElementById('parsedAmount').textContent = 'KES ' + fmt(amount);
+  document.getElementById('parsedRef').textContent = ref || 'Not found';
+  document.getElementById('parsedDate').textContent = date || new Date().toLocaleDateString('en-KE');
+  resultEl.classList.add('visible');
+ 
+  // Auto-fill the deposit form
+  document.getElementById('depositAmount').value = amount;
+  if (provider) document.getElementById('depositProvider').value = provider;
+ 
+  toast('✅ Amount detected — choose a goal and save!');
+}
+ 
+// ── TRANSACTIONS ──
+function renderTransactions() {
+  const container = document.getElementById('txList');
+  if (!state.transactions.length) {
+    container.innerHTML = `<div class="empty-state"><div class="emoji">📋</div><p>No transactions yet.</p></div>`;
+    return;
+  }
+  container.innerHTML = state.transactions.map(tx => {
+    const d = new Date(tx.date);
+    const dateStr = d.toLocaleDateString('en-KE', {day:'2-digit',month:'short'}) + ' ' + d.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
+    const provLabel = tx.provider === 'mshwari' ? 'M-Shwari' : 'Cashia';
+    return `
+    <div class="tx-item">
+      <div class="tx-icon ${tx.type}">${tx.type === 'deposit' ? '⬆️' : '⬇️'}</div>
+      <div class="tx-body">
+        <div class="tx-desc">${tx.note}</div>
+        <div class="tx-meta">${provLabel} · ${tx.goalName} · ${dateStr}</div>
+      </div>
+      <div class="tx-amount ${tx.type === 'deposit' ? 'plus' : 'minus'}">
+        ${tx.type === 'deposit' ? '+' : '−'}KES ${fmt(tx.amount)}
+      </div>
+    </div>`;
+  }).join('');
+}
+ 
+// ── MONTHLY CHART ──
+function renderMonthlyChart() {
+  const chart = document.getElementById('monthlyChart');
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date();
+    d.setMonth(d.getMonth() - i);
+    months.push({ label: d.toLocaleString('en-KE',{month:'short'}), year: d.getFullYear(), month: d.getMonth(), total: 0 });
+  }
+  state.transactions.forEach(tx => {
+    if (tx.type !== 'deposit') return;
+    const d = new Date(tx.date);
+    const m = months.find(mo => mo.year === d.getFullYear() && mo.month === d.getMonth());
+    if (m) m.total += tx.amount;
+  });
+  const max = Math.max(...months.map(m => m.total), 1);
+  chart.innerHTML = months.map(m => {
+    const h = Math.max(4, Math.round((m.total / max) * 56));
+    return `<div class="bar-wrap">
+      <div class="bar" style="height:${h}px;background:${m.total > 0 ? 'var(--accent)' : 'var(--border)'}"></div>
+      <div class="bar-label">${m.label}</div>
+    </div>`;
+  }).join('');
+}
+ 
+// ── MODAL ──
+function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModalOnBg(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+ 
+// ── TOAST ──
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+ 
+// ── FORMAT ──
+function fmt(n) {
+  return Number(n||0).toLocaleString('en-KE', {minimumFractionDigits:0, maximumFractionDigits:2});
+}
+ 
+// ── INIT ──
+loadState();
+updateDate();
+rotateTip();
+renderGoals();
+renderTransactions();
+populateGoalSelect();
+renderMonthlyChart();
+setInterval(rotateTip, 15000);
+</script>
+</body>
+</html>
